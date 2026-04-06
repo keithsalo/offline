@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BCN Guide">
+<link rel="manifest" href="manifest.json">
+<title>BCN Guide</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0d0d0f;
+  --bg2:     #141416;
+  --bg3:     #1c1c1f;
+  --bg4:     #242428;
+  --border:  rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --accent:  #e8b86d;
+  --accent2: #c4773e;
+  --text:    #f0ede8;
+  --muted:   #7a7672;
+  --muted2:  #a09c97;
+  --green:   #4ade80;
+  --red:     #f87171;
+  --blue:    #60a5fa;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+/* ── OFFLINE BANNER ── */
+#offlineBanner {
+  display: none;
+  flex-direction: column;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border2);
+  padding: 10px 16px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.banner-text { flex: 1; }
+.banner-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.banner-sub {
+  font-size: 11px;
+  color: var(--muted2);
+}
+
+.btn-download {
+  background: var(--accent);
+  color: #0d0d0f;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+.btn-download:hover { opacity: 0.85; }
+.btn-download:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-dismiss {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.progress-wrap {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.progress-bar-bg {
+  height: 4px;
+  background: var(--bg4);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+.progress-label {
+  font-size: 11px;
+  color: var(--muted2);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* downloaded state */
+#offlineBanner.downloaded {
+  background: rgba(74, 222, 128, 0.06);
+  border-bottom-color: rgba(74, 222, 128, 0.2);
+}
+.banner-done-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.banner-done-text {
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 500;
+}
+.btn-redownload {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  color: var(--muted2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 24px;
+  color: var(--accent);
+  letter-spacing: 0.01em;
+}
+.logo em {
+  font-style: italic;
+  color: var(--text);
+  font-size: 13px;
+  margin-left: 7px;
+  opacity: 0.5;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.gps-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted2);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.gps-pill:hover { border-color: var(--border2); }
+.gps-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.gps-dot.on  { background: var(--green); box-shadow: 0 0 7px var(--green); }
+.gps-dot.err { background: var(--red); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tab {
+  flex: 1;
+  padding: 12px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+  user-select: none;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── VIEWS ── */
+.view { display: none; flex: 1; flex-direction: column; overflow: hidden; min-height: 0; }
+.view.active { display: flex; }
+
+/* ── MAP VIEW ── */
+#map-view { position: relative; }
+#map { flex: 1; min-height: 0; z-index: 1; }
+
+.leaflet-tile-pane { filter: saturate(0.7) brightness(0.85); }
+.leaflet-container { background: #1a1a1e; }
+
+.map-panel {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  max-height: 46%;
+  overflow-y: auto;
+  flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.loc-header {
+  padding: 10px 16px 6px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg2);
+}
+
+.loc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.loc-row:hover, .loc-row.selected { background: var(--bg3); }
+.loc-row:last-child { border-bottom: none; }
+
+.loc-color { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.loc-info { flex: 1; min-width: 0; }
+.loc-name {
+  font-size: 13px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.loc-cat { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.loc-dist { font-size: 11px; color: var(--muted2); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+.btn-locate {
+  position: absolute;
+  bottom: calc(46% + 14px);
+  right: 14px;
+  z-index: 900;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 18px;
+  transition: background 0.15s;
+}
+.btn-locate:hover { background: var(--bg3); }
+
+/* offline indicator on map */
+.offline-indicator {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  background: rgba(248,113,113,0.15);
+  border: 1px solid rgba(248,113,113,0.3);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 11px;
+  color: var(--red);
+  display: none;
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--bg3) !important;
+  border: 1px solid var(--border2) !important;
+  border-radius: 10px !important;
+  color: var(--text) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6) !important;
+}
+.leaflet-popup-tip { background: var(--bg3) !important; }
+.leaflet-popup-content { margin: 12px 14px !important; font-family: 'DM Sans', sans-serif; }
+.popup-title { font-weight: 500; font-size: 14px; margin-bottom: 3px; }
+.popup-desc { font-size: 12px; color: var(--muted2); line-height: 1.5; }
+.leaflet-popup-close-button { color: var(--muted) !important; top: 8px !important; right: 10px !important; }
+
+/* ── TRANSLATOR ── */
+#trans-view { overflow: hidden; }
+
+.trans-search {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--bg);
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 0 12px;
+  gap: 8px;
+}
+.search-box input {
+  flex: 1; background: none; border: none; outline: none;
+  font-family: 'DM Sans', sans-serif; font-size: 15px;
+  color: var(--text); padding: 11px 0;
+}
+.search-box input::placeholder { color: var(--muted); }
+.search-clear { color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 4px; display: none; }
+
+.cat-scroll {
+  display: flex; gap: 8px; padding: 10px 16px;
+  overflow-x: auto; flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.cat-scroll::-webkit-scrollbar { display: none; }
+
+.cat-chip {
+  white-space: nowrap; font-size: 11px; font-weight: 500;
+  letter-spacing: 0.05em; padding: 5px 13px; border-radius: 20px;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--muted2); cursor: pointer; transition: all 0.15s; user-select: none;
+}
+.cat-chip.active {
+  background: rgba(232,184,109,0.15);
+  border-color: rgba(232,184,109,0.4);
+  color: var(--accent);
+}
+
+.phrases-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
+
+.phrase-card {
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.15s; position: relative;
+}
+.phrase-card:hover, .phrase-card.tapped { background: var(--bg3); }
+
+.phrase-en { font-size: 13px; color: var(--muted2); margin-bottom: 4px; line-height: 1.4; }
+.phrase-es { font-size: 16px; font-weight: 500; color: var(--text); line-height: 1.4; margin-bottom: 3px; }
+.phrase-ph { font-size: 12px; color: var(--accent); font-style: italic; line-height: 1.4; }
+.phrase-cat { font-size: 10px; color: var(--muted); margin-top: 5px; text-transform: uppercase; letter-spacing: 0.06em; }
+.tap-hint { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); opacity: 0; transition: opacity 0.2s; }
+.phrase-card:hover .tap-hint { opacity: 1; }
+
+.no-results { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 14px; display: none; }
+
+/* ── INFO VIEW ── */
+#info-view { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 20px; }
+
+.info-section { padding: 16px 18px 8px; border-bottom: 1px solid var(--border); }
+.info-section:last-child { border-bottom: none; }
+.info-section-title { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+
+.info-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; margin-bottom: 8px; }
+.info-card-title { font-size: 13px; font-weight: 500; color: var(--accent); margin-bottom: 4px; }
+.info-card-body { font-size: 13px; color: var(--muted2); line-height: 1.6; }
+.info-card-body strong { color: var(--text); font-weight: 500; }
+
+.info-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.info-row:last-child { border-bottom: none; }
+.info-row-label { color: var(--muted2); }
+.info-row-value { color: var(--text); font-weight: 500; text-align: right; max-width: 60%; }
+
+.emergency-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.emergency-btn { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); border-radius: 10px; padding: 12px; text-align: center; cursor: pointer; transition: background 0.15s; }
+.emergency-btn:hover { background: rgba(248,113,113,0.15); }
+.emergency-btn .e-num { font-size: 18px; font-weight: 500; color: var(--red); }
+.emergency-btn .e-label { font-size: 11px; color: var(--muted2); margin-top: 3px; }
+
+/* ── TOAST ── */
+.copied-toast {
+  position: fixed; bottom: 80px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--bg4); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 8px 18px;
+  font-size: 13px; color: var(--accent);
+  z-index: 9999; opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+.copied-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- OFFLINE BANNER -->
+<div id="offlineBanner">
+  <div class="banner-top" id="bannerTop">
+    <div class="banner-text">
+      <div class="banner-title">Save Barcelona for offline use</div>
+      <div class="banner-sub">One-time download (~80MB) · works forever after</div>
+    </div>
+    <button class="btn-download" id="btnDownload" onclick="startDownload()">Download map</button>
+    <button class="btn-dismiss" onclick="dismissBanner()" title="Dismiss">×</button>
+  </div>
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <div class="progress-label">
+      <span id="progressText">Starting download…</span>
+      <span id="progressPct">0%</span>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">BCN <em>Guide</em></div>
+  <div class="gps-pill" onclick="locateMe()" id="gpsPill">
+    <div class="gps-dot" id="gpsDot"></div>
+    <span id="gpsLabel">locate me</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showView('map')">Map</div>
+  <div class="tab" onclick="showView('trans')">Translate</div>
+  <div class="tab" onclick="showView('info')">Info</div>
+</div>
+
+<!-- MAP VIEW -->
+<div class="view active" id="map-view">
+  <div id="map"></div>
+  <div class="offline-indicator" id="offlineIndicator">No internet — using cached map</div>
+  <button class="btn-locate" onclick="locateMe()" title="Find me">⊕</button>
+  <div class="map-panel">
+    <div class="loc-header">Saved locations — tap to fly to</div>
+    <div id="locList"></div>
+  </div>
+</div>
+
+<!-- TRANSLATOR VIEW -->
+<div class="view" id="trans-view">
+  <div class="trans-search">
+    <div class="search-box">
+      <span style="color:var(--muted);font-size:15px;">⌕</span>
+      <input type="text" id="searchInput" placeholder="Search phrases…" oninput="filterPhrases()">
+      <span class="search-clear" id="searchClear" onclick="clearSearch()">×</span>
+    </div>
+  </div>
+  <div class="cat-scroll" id="catScroll"></div>
+  <div class="phrases-list" id="phrasesList"></div>
+  <div class="no-results" id="noResults">No phrases found.</div>
+</div>
+
+<!-- INFO VIEW -->
+<div class="view" id="info-view">
+  <div class="info-section">
+    <div class="info-section-title">Your trip</div>
+    <div class="info-card">
+      <div class="info-card-title">Flight</div>
+      <div class="info-card-body">
+        <strong>Depart:</strong> Sun Apr 6 · SEA → BCN<br>
+        <strong>Return:</strong> Mon Apr 14 · BCN → SEA<br>
+        <strong>Confirmation:</strong> Add yours here
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-title">Hotel</div>
+      <div class="info-card-body">
+        Add your hotel name here<br>
+        Add address here<br>
+        <strong>Check-in:</strong> Apr 6 · <strong>Check-out:</strong> Apr 14
+      </div>
+    </div>
+  </div>
+
+  <div class="info-section">
+    <div class="info-section-title">Good to know</div>
+    <div class="info-row"><span class="info-row-label">Currency</span><span class="info-row-value">Euro (€) · $1 ≈ €0.92</span></div>
+    <div class="info-row"><span class="info-row-label">Time zone</span><span class="info-row-value">CET · +9 hrs from Seattle</span></div>
+    <div class="info-row"><span class="info-row-label">Power plug</span><span class="info-row-value">Type C/F · 220V (bring adapter)</span></div>
+    <div class="info-row"><span class="info-row-label">Tipping</span><span class="info-row-value">Not expected · round up or 5–10%</span></div>
+    <div class="info-row"><span class="info-row-label">Water</span><span class="info-row-value">Tap water is safe to drink</span></div>
+    <div class="info-row"><span class="info-row-label">Language</span><span class="info-row-value">Spanish + Catalan</span></div>
+    <div class="info-row"><span class="info-row-label">Metro hours</span><span class="info-row-value">5am–midnight (Fri/Sat 24h)</span></div>
+    <div class="info-row"><span class="info-row-label">Airport to city</span><span class="info-row-value">Aerobus €6.75 · ~35 min</span></div>
+  </div>
+
+  <div class="info-section">
+    <div class="info-section-title">Emergency numbers</div>
+    <div class="emergency-grid">
+      <div class="emergency-btn"><div class="e-num">112</div><div class="e-label">All emergencies</div></div>
+      <div class="emergency-btn"><div class="e-num">091</div><div class="e-label">National police</div></div>
+      <div class="emergency-btn"><div class="e-num">092</div><div class="e-label">Local police</div></div>
+      <div class="emergency-btn"><div class="e-num">061</div><div class="e-label">Medical</div></div>
+    </div>
+  </div>
+
+  <div class="info-section">
+    <div class="info-section-title">US Embassy Barcelona</div>
+    <div class="info-card">
+      <div class="info-card-body">
+        Passeig de la Reina Elisenda de Montcada 23<br>
+        <strong>Tel:</strong> +34 93 280 22 27<br>
+        <strong>Hours:</strong> Mon–Fri 9am–1pm
+      </div>
+    </div>
+  </div>
+
+  <div class="info-section">
+    <div class="info-section-title">Offline map storage</div>
+    <div class="info-card" id="storageCard">
+      <div class="info-card-body" id="storageStatus">Checking…</div>
+    </div>
+    <button class="btn-redownload" id="btnRedownload" style="display:none;margin-top:4px;" onclick="resetAndRedownload()">Re-download map tiles</button>
+  </div>
+</div>
+
+<div class="copied-toast" id="toast"></div>
+
+<script>
+// ── SERVICE WORKER REGISTRATION ──
+let swReady = false;
+let sw = null;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { scope: './' })
+    .then(reg => {
+      swReady = true;
+      sw = navigator.serviceWorker;
+      checkTileStatus();
+    })
+    .catch(err => {
+      console.warn('SW registration failed:', err);
+      showBannerFallback();
+    });
+
+  navigator.serviceWorker.addEventListener('message', handleSWMessage);
+} else {
+  showBannerFallback();
+}
+
+// ── ONLINE/OFFLINE DETECTION ──
+function updateOnlineStatus() {
+  const indicator = document.getElementById('offlineIndicator');
+  if (!navigator.onLine) {
+    indicator.style.display = 'block';
+  } else {
+    indicator.style.display = 'none';
+  }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ── TILE STATUS CHECK ──
+function checkTileStatus() {
+  if (!navigator.serviceWorker.controller) {
+    setTimeout(checkTileStatus, 500);
+    return;
+  }
+  navigator.serviceWorker.controller.postMessage({ type: 'CHECK_TILES' });
+}
+
+function handleSWMessage(event) {
+  const { type } = event.data;
+
+  if (type === 'TILE_COUNT') {
+    const count = event.data.count;
+    updateStorageStatus(count);
+    if (count < 100) {
+      showDownloadBanner();
+    }
+  }
+
+  if (type === 'TILE_PROGRESS') {
+    const { downloaded, total, percent, failed } = event.data;
+    document.getElementById('progressFill').style.width = percent + '%';
+    document.getElementById('progressPct').textContent = percent + '%';
+    document.getElementById('progressText').textContent =
+      `${downloaded.toLocaleString()} / ${total.toLocaleString()} tiles${failed > 0 ? ` · ${failed} failed` : ''}`;
+  }
+
+  if (type === 'TILE_DOWNLOAD_COMPLETE') {
+    const { downloaded, failed } = event.data;
+    localStorage.setItem('tilesDownloaded', 'true');
+    localStorage.setItem('tileCount', downloaded);
+    showBannerComplete(downloaded, failed);
+    updateStorageStatus(downloaded);
+  }
+
+  if (type === 'TILES_CLEARED') {
+    localStorage.removeItem('tilesDownloaded');
+    checkTileStatus();
+    showDownloadBanner();
+  }
+}
+
+function updateStorageStatus(count) {
+  const el = document.getElementById('storageStatus');
+  const btn = document.getElementById('btnRedownload');
+  if (count >= 100) {
+    const approxMB = Math.round(count * 0.018);
+    el.innerHTML = `<span style="color:var(--green);font-weight:500;">Barcelona saved offline</span><br>
+      ${count.toLocaleString()} map tiles cached · ~${approxMB}MB`;
+    btn.style.display = 'block';
+  } else {
+    el.innerHTML = `Map not yet saved offline.<br>Go to the Map tab and tap "Download map" on WiFi.`;
+    btn.style.display = 'none';
+  }
+}
+
+// ── BANNER STATES ──
+function showDownloadBanner() {
+  const banner = document.getElementById('offlineBanner');
+  banner.style.display = 'flex';
+  banner.classList.remove('downloaded');
+  document.getElementById('bannerTop').style.display = 'flex';
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('btnDownload').disabled = false;
+  document.getElementById('btnDownload').textContent = 'Download map';
+}
+
+function showBannerFallback() {
+  // SW not supported — show a simpler message
+  const banner = document.getElementById('offlineBanner');
+  banner.style.display = 'flex';
+  document.getElementById('btnDownload').style.display = 'none';
+  document.querySelector('.banner-title').textContent = 'Pan the map on WiFi to cache tiles';
+  document.querySelector('.banner-sub').textContent = 'Your browser caches tiles as you view them';
+}
+
+function showBannerComplete(count, failed) {
+  const banner = document.getElementById('offlineBanner');
+  banner.classList.add('downloaded');
+  document.getElementById('bannerTop').innerHTML = `
+    <div class="banner-done-row">
+      <div class="banner-done-text">Barcelona saved — map works fully offline</div>
+      <button class="btn-dismiss" onclick="dismissBanner()">×</button>
+    </div>
+  `;
+  document.getElementById('progressWrap').style.display = 'none';
+}
+
+function dismissBanner() {
+  document.getElementById('offlineBanner').style.display = 'none';
+  localStorage.setItem('bannerDismissed', 'true');
+}
+
+function startDownload() {
+  if (!navigator.serviceWorker.controller) {
+    showToast('App not installed yet — add to home screen first');
+    return;
+  }
+  if (!navigator.onLine) {
+    showToast('Connect to WiFi first');
+    return;
+  }
+
+  document.getElementById('btnDownload').disabled = true;
+  document.getElementById('btnDownload').textContent = 'Downloading…';
+  document.getElementById('progressWrap').style.display = 'flex';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressPct').textContent = '0%';
+  document.getElementById('progressText').textContent = 'Starting…';
+
+  navigator.serviceWorker.controller.postMessage({ type: 'DOWNLOAD_TILES' });
+}
+
+function resetAndRedownload() {
+  if (confirm('Clear cached tiles and re-download?')) {
+    navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_TILES' });
+  }
+}
+
+// ── LOCATIONS ──
+const locations = [
+  { name:"Sagrada Família",     cat:"Landmark",    lat:41.4036, lng:2.1744, color:"#e8b86d", desc:"Gaudí's masterpiece basilica. Book tickets in advance — lines are brutal." },
+  { name:"Park Güell",          cat:"Landmark",    lat:41.4145, lng:2.1527, color:"#e8b86d", desc:"Mosaic terraces and Gaudí's dragon staircase. Free outside ticketed zone." },
+  { name:"Gothic Quarter",      cat:"Neighborhood",lat:41.3833, lng:2.1762, color:"#7dd3fc", desc:"Medieval maze of alleys. Great for wandering, street food, and tattoo shops." },
+  { name:"Barceloneta Beach",   cat:"Beach",       lat:41.3780, lng:2.1925, color:"#4ade80", desc:"Main city beach. 10 min walk from Gothic Quarter. Can get crowded." },
+  { name:"El Born",             cat:"Neighborhood",lat:41.3857, lng:2.1826, color:"#7dd3fc", desc:"Best neighborhood for streetwear, vintage, independent boutiques, and bars." },
+  { name:"La Boqueria Market",  cat:"Food",        lat:41.3816, lng:2.1720, color:"#f97316", desc:"Iconic covered market on Las Ramblas. Go early — tourist-heavy by 11am." },
+  { name:"Casa Batlló",         cat:"Landmark",    lat:41.3916, lng:2.1649, color:"#e8b86d", desc:"Gaudí's most dramatic building. The rooftop is worth the ticket price." },
+  { name:"Poblenou",            cat:"Neighborhood",lat:41.4001, lng:2.1989, color:"#7dd3fc", desc:"Former industrial district — now Barcelona's creative hub. Good street art." },
+  { name:"Mercat de l'Abaceria",cat:"Market",      lat:41.4050, lng:2.1727, color:"#f97316", desc:"Local flea/vintage market in Gràcia. Less touristy than Boqueria." },
+  { name:"Bunkers del Carmel",  cat:"Viewpoint",   lat:41.4186, lng:2.1535, color:"#c084fc", desc:"Best panoramic view of all Barcelona. Civil war anti-aircraft battery ruins." }
+];
+
+// ── MAP ──
+const map = L.map('map', { zoomControl: false }).setView([41.3874, 2.1686], 14);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap',
+  maxZoom: 19,
+  detectRetina: true
+}).addTo(map);
+
+L.control.zoom({ position: 'topright' }).addTo(map);
+
+let userMarker = null;
+
+function makeIcon(color) {
+  return L.divIcon({
+    className: '',
+    html: `<svg width="28" height="36" viewBox="0 0 28 36" xmlns="http://www.w3.org/2000/svg">
+      <path d="M14 0C6.268 0 0 6.268 0 14c0 9.333 14 22 14 22S28 23.333 28 14C28 6.268 21.732 0 14 0z" fill="${color}" opacity="0.95"/>
+      <circle cx="14" cy="14" r="5" fill="white" opacity="0.9"/>
+    </svg>`,
+    iconSize: [28, 36], iconAnchor: [14, 36], popupAnchor: [0, -38]
+  });
+}
+
+const markers = locations.map((loc, i) => {
+  const m = L.marker([loc.lat, loc.lng], { icon: makeIcon(loc.color) }).addTo(map);
+  m.bindPopup(`<div class="popup-title">${loc.name}</div><div class="popup-desc">${loc.desc}</div>`);
+  m.on('click', () => selectLocation(i));
+  return m;
+});
+
+const locList = document.getElementById('locList');
+locations.forEach((loc, i) => {
+  const row = document.createElement('div');
+  row.className = 'loc-row';
+  row.id = `loc-${i}`;
+  row.innerHTML = `
+    <div class="loc-color" style="background:${loc.color}"></div>
+    <div class="loc-info">
+      <div class="loc-name">${loc.name}</div>
+      <div class="loc-cat">${loc.cat}</div>
+    </div>
+    <div class="loc-dist" id="dist-${i}">—</div>
+  `;
+  row.onclick = () => selectLocation(i);
+  locList.appendChild(row);
+});
+
+function selectLocation(i) {
+  map.flyTo([locations[i].lat, locations[i].lng], 16, { duration: 1.2 });
+  markers[i].openPopup();
+  document.querySelectorAll('.loc-row').forEach(r => r.classList.remove('selected'));
+  const row = document.getElementById(`loc-${i}`);
+  row.classList.add('selected');
+  row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── GPS ──
+function locateMe() {
+  const dot = document.getElementById('gpsDot');
+  const label = document.getElementById('gpsLabel');
+  label.textContent = 'locating…';
+  dot.className = 'gps-dot';
+
+  if (!navigator.geolocation) {
+    label.textContent = 'not supported';
+    dot.className = 'gps-dot err';
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+    dot.className = 'gps-dot on';
+    label.textContent = 'live';
+    if (userMarker) map.removeLayer(userMarker);
+    userMarker = L.circleMarker([lat, lng], {
+      radius: 8, fillColor: '#4ade80',
+      color: '#fff', weight: 2, fillOpacity: 0.9
+    }).addTo(map).bindPopup('You are here');
+    if (accuracy < 200) map.flyTo([lat, lng], 15, { duration: 1.5 });
+    updateDistances(lat, lng);
+  }, () => {
+    label.textContent = 'denied';
+    dot.className = 'gps-dot err';
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function updateDistances(lat, lng) {
+  locations.forEach((loc, i) => {
+    const d = haversine(lat, lng, loc.lat, loc.lng);
+    document.getElementById(`dist-${i}`).textContent =
+      d < 1000 ? `${Math.round(d)}m` : `${(d/1000).toFixed(1)}km`;
+  });
+}
+
+// ── TRANSLATOR ──
+let allPhrases = [];
+let activeCategory = 'All';
+
+fetch('phrases.json')
+  .then(r => r.json())
+  .then(data => {
+    allPhrases = data;
+    buildCategories(data);
+    renderPhrases(data);
+  })
+  .catch(() => {
+    document.getElementById('phrasesList').innerHTML =
+      '<div style="padding:30px 20px;color:var(--muted);font-size:13px;">Could not load phrases.json</div>';
+  });
+
+function buildCategories(data) {
+  const cats = ['All', ...new Set(data.map(p => p.category))];
+  const scroll = document.getElementById('catScroll');
+  scroll.innerHTML = '';
+  cats.forEach(cat => {
+    const chip = document.createElement('div');
+    chip.className = 'cat-chip' + (cat === 'All' ? ' active' : '');
+    chip.textContent = cat;
+    chip.onclick = () => setCategory(cat);
+    scroll.appendChild(chip);
+  });
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.toggle('active', c.textContent === cat));
+  filterPhrases();
+}
+
+function filterPhrases() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  document.getElementById('searchClear').style.display = q ? 'block' : 'none';
+  let filtered = allPhrases;
+  if (activeCategory !== 'All') filtered = filtered.filter(p => p.category === activeCategory);
+  if (q) filtered = filtered.filter(p =>
+    p.english.toLowerCase().includes(q) ||
+    p.spanish.toLowerCase().includes(q) ||
+    (p.phonetic && p.phonetic.toLowerCase().includes(q))
+  );
+  renderPhrases(filtered);
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').style.display = 'none';
+  filterPhrases();
+}
+
+function renderPhrases(phrases) {
+  const list = document.getElementById('phrasesList');
+  const none = document.getElementById('noResults');
+  if (!phrases.length) { list.innerHTML = ''; none.style.display = 'block'; return; }
+  none.style.display = 'none';
+  list.innerHTML = phrases.map(p => `
+    <div class="phrase-card" onclick="copyPhrase('${p.spanish.replace(/'/g,"\\'")}', this)">
+      <div class="phrase-en">${p.english}</div>
+      <div class="phrase-es">${p.spanish}</div>
+      ${p.phonetic ? `<div class="phrase-ph">${p.phonetic}</div>` : ''}
+      <div class="phrase-cat">${p.category}</div>
+      <div class="tap-hint">tap to copy</div>
+    </div>
+  `).join('');
+}
+
+function copyPhrase(text, el) {
+  navigator.clipboard.writeText(text).catch(() => {});
+  el.classList.add('tapped');
+  setTimeout(() => el.classList.remove('tapped'), 300);
+  showToast('Copied: ' + text);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── VIEWS ──
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  const views = { map: 'map-view', trans: 'trans-view', info: 'info-view' };
+  document.getElementById(views[name]).classList.add('active');
+  document.querySelectorAll('.tab')[['map','trans','info'].indexOf(name)].classList.add('active');
+  if (name === 'map') setTimeout(() => map.invalidateSize(), 50);
+}
+</script>
+</body>
+</html>
